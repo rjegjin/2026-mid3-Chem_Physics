@@ -238,7 +238,11 @@
 
     <script>
         const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx25Ev-OkyclLK6LVmSizkYGGLD09N1DOTtszjTBAAmkOyJRUSeh3OSg1MqsQF3QiNA/exec';
-        const ADMIN_PW = 'chemistry'; // ⚠️ 실제 사용 시 변경하세요
+        // 교사용 비밀번호는 평문이 아니라 SHA-256 해시로만 보관합니다.
+        // (정적 페이지라 입력값 검증은 브라우저에서 이뤄지며, 비밀번호 자체는 담당 교사가 별도 보관)
+        // 비밀번호를 바꾸려면 새 비밀번호의 SHA-256 hex를 이 상수에 넣으세요.
+        //   예: python3 -c "import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())" '<새 비밀번호>'
+        const ADMIN_PW_SHA256 = 'de0152f952776f09f537d309f1f3f0ec7369c8df1297071e946952f798c86063';
 
         let allData = [];
         let allEssayData = [];
@@ -247,15 +251,26 @@
         let analysisChart = null;
         let essayFilteredData = [];
 
-        // 1. 인증 로직
-        function checkAuth() {
+        // 1. 인증 로직 (입력값의 SHA-256 해시를 저장된 해시와 비교)
+        async function sha256Hex(text) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function checkAuth() {
             const pw = document.getElementById('admin-pw').value;
-            if(pw === ADMIN_PW) {
+            const err = document.getElementById('auth-error');
+            let pwHash = '';
+            try {
+                pwHash = await sha256Hex(pw);
+            } catch (e) {
+                console.error('비밀번호 확인 중 오류:', e);
+            }
+            if (pwHash && pwHash === ADMIN_PW_SHA256) {
                 document.getElementById('auth-overlay').classList.add('hidden');
                 document.getElementById('dashboard-content').classList.remove('hidden');
                 refreshData();
             } else {
-                const err = document.getElementById('auth-error');
                 err.classList.remove('hidden');
                 setTimeout(() => err.classList.add('hidden'), 2000);
             }

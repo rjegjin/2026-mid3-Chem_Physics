@@ -42,7 +42,7 @@
 ---
 
 ## 4. 관리자 정보
-- **교사용 대시보드 비밀번호:** `chemistry`
+- **교사용 대시보드 비밀번호:** 저장소에 기록하지 않음 (담당 교사가 별도 보관, `teacher_dashboard.html`은 입력값의 SHA-256 해시로만 검증)
 - **데이터 저장소:** 연동된 Google Spreadsheet (Apps Script Web App URL 기반)
 
 ## 5. 향후 유지보수 사항
